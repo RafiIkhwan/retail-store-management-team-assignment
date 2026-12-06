@@ -6,7 +6,6 @@ import java.util.Map;
 
 public class Analitik {
 
-    // Menyimpan ringkasan penjualan satu produk
     public static class ProdukTerjual {
         private final String id;
         private final String nama;
@@ -35,7 +34,6 @@ public class Analitik {
         }
     }
 
-    // Menghitung jumlah unit terjual per produk dari seluruh transaksi berhasil
     public static ArrayList<ProdukTerjual> hitungUnitTerjual(ArrayList<Transaksi> riwayatTransaksi) {
         Map<String, ProdukTerjual> peta = new HashMap<>();
 
@@ -57,7 +55,6 @@ public class Analitik {
         return new ArrayList<>(peta.values());
     }
 
-    // Menghitung total seluruh unit yang terjual (semua produk)
     public static int hitungTotalUnitTerjual(ArrayList<Transaksi> riwayatTransaksi) {
         int total = 0;
         for (ProdukTerjual pt : hitungUnitTerjual(riwayatTransaksi)) {
@@ -66,7 +63,6 @@ public class Analitik {
         return total;
     }
 
-    // Mengurutkan produk dari yang paling laris (unit terjual terbanyak)
     public static void urutkanProdukTerlaris(List<ProdukTerjual> daftar) {
         daftar.sort(
                 Comparator.comparingInt(ProdukTerjual::getUnitTerjual).reversed()
@@ -74,7 +70,6 @@ public class Analitik {
         );
     }
 
-    // Mengambil N produk terlaris
     public static ArrayList<ProdukTerjual> ambilTerlaris(ArrayList<Transaksi> riwayatTransaksi, int n) {
         ArrayList<ProdukTerjual> daftar = hitungUnitTerjual(riwayatTransaksi);
         urutkanProdukTerlaris(daftar);
@@ -83,7 +78,6 @@ public class Analitik {
         return new ArrayList<>(daftar.subList(0, batas));
     }
 
-    // Menampilkan seluruh produk terjual, diurutkan dari yang terlaris
     public static void tampilkanUrutanTerlaris(ArrayList<Transaksi> riwayatTransaksi) {
         ArrayList<ProdukTerjual> daftar = hitungUnitTerjual(riwayatTransaksi);
 
@@ -107,7 +101,6 @@ public class Analitik {
         System.out.println("Total unit terjual: " + hitungTotalUnitTerjual(riwayatTransaksi));
     }
 
-    // Menampilkan 3 produk terlaris
     public static void tampilkanTop3(ArrayList<Transaksi> riwayatTransaksi) {
         ArrayList<ProdukTerjual> top = ambilTerlaris(riwayatTransaksi, 3);
 
