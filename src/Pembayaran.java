@@ -8,16 +8,15 @@ public class Pembayaran {
             Scanner input,
             Transaksi transaksi,
             ArrayList<Produk> daftarProduk,
-            ArrayList<Transaksi> riwayatTransaksi) {
+            ArrayList<Transaksi> riwayatTransaksi)
+            throws PembayaranGagalException, StokTidakCukupException {
 
         if (transaksi == null || transaksi.getDaftarItem().isEmpty()) {
-            System.out.println("Tidak ada transaksi yang akan dibayar!");
-            return false;
+            throw new PembayaranGagalException("Tidak ada transaksi yang akan dibayar!");
         }
 
         if (transaksi.isStatusBerhasil()) {
-            System.out.println("Transaksi ini sudah berhasil dibayar!");
-            return false;
+            throw new PembayaranGagalException("Transaksi ini sudah berhasil dibayar!");
         }
 
         double totalBayar = transaksi.getTotalHarga();
@@ -31,19 +30,16 @@ public class Pembayaran {
         System.out.printf("Total yang harus dibayar: Rp %.0f\n", totalBayar);
         System.out.println("1. Tunai");
         System.out.println("2. Transfer");
-        System.out.print("Pilih metode pembayaran: ");
 
-        int pilihan = input.nextInt();
+        int pilihan = Main.bacaInt(input, "Pilih metode pembayaran: ");
 
         if (pilihan == 1) {
             metodePembayaran = "Tunai";
 
-            System.out.print("Masukkan jumlah uang: Rp ");
-            jumlahBayar = input.nextDouble();
+            jumlahBayar = Main.bacaDouble(input, "Masukkan jumlah uang: Rp ");
 
             if (jumlahBayar < totalBayar) {
-                System.out.println("Pembayaran gagal! Uang yang diberikan kurang.");
-                return false;
+                throw new PembayaranGagalException("Uang yang diberikan kurang dari total belanja.");
             }
 
             kembalian = jumlahBayar - totalBayar;
@@ -54,28 +50,24 @@ public class Pembayaran {
             System.out.println("\nSilakan lakukan transfer sebesar:");
             System.out.printf("Rp %.0f\n", totalBayar);
 
-            System.out.print("Apakah transfer sudah berhasil? (1: Ya, 0: Tidak): ");
-            int konfirmasi = input.nextInt();
+            int konfirmasi = Main.bacaInt(input, "Apakah transfer sudah berhasil? (1: Ya, 0: Tidak): ");
 
             if (konfirmasi != 1) {
-                System.out.println("Pembayaran transfer belum dikonfirmasi.");
-                return false;
+                throw new PembayaranGagalException("Pembayaran transfer belum dikonfirmasi.");
             }
 
             jumlahBayar = totalBayar;
             kembalian = 0;
 
         } else {
-            System.out.println("Metode pembayaran tidak valid!");
-            return false;
+            throw new PembayaranGagalException("Metode pembayaran tidak valid!");
         }
 
         // Memastikan stok masih mencukupi sebelum pembayaran diselesaikan
         for (DetailTransaksi item : transaksi.getDaftarItem()) {
             if (item.getProduk().stokProduk < item.getJumlah()) {
-                System.out.println("Pembayaran gagal! Stok produk "
-                        + item.getProduk().namaProduk + " tidak mencukupi.");
-                return false;
+                throw new StokTidakCukupException(
+                        "Stok produk " + item.getProduk().namaProduk + " tidak mencukupi.");
             }
         }
 

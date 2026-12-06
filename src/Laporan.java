@@ -80,14 +80,12 @@ public class Laporan {
     private static LocalDate pilihTanggal(Scanner input) {
         System.out.println("1. Hari ini");
         System.out.println("2. Tanggal tertentu");
-        System.out.print("Pilih: ");
-        int pilihan = input.nextInt();
+        int pilihan = Main.bacaInt(input, "Pilih: ");
 
         if (pilihan == 1) {
             return LocalDate.now();
         } else if (pilihan == 2) {
-            System.out.print("Masukkan tanggal (yyyy-MM-dd): ");
-            String teks = input.next();
+            String teks = Main.bacaTeks(input, "Masukkan tanggal (yyyy-MM-dd): ");
             try {
                 return LocalDate.parse(teks);
             } catch (DateTimeParseException e) {
@@ -118,9 +116,8 @@ public class Laporan {
             System.out.println("4. Urutan Produk Terlaris");
             System.out.println("5. 3 Produk Terlaris");
             System.out.println("0. Kembali");
-            System.out.print("Pilih menu: ");
 
-            menu = input.nextInt();
+            menu = Main.bacaInt(input, "Pilih menu: ");
 
             switch (menu) {
                 case 1:

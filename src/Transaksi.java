@@ -69,6 +69,28 @@ public class Transaksi {
         return total;
     }
 
+    // Mencari produk berdasarkan ID; melempar custom exception jika tidak ditemukan
+    public static Produk cariProdukById(ArrayList<Produk> daftarProduk, String idProduk)
+            throws ProdukTidakDitemukanException {
+        for (Produk p : daftarProduk) {
+            if (p.id.equalsIgnoreCase(idProduk)) {
+                return p;
+            }
+        }
+        throw new ProdukTidakDitemukanException("Produk dengan ID '" + idProduk + "' tidak ditemukan!");
+    }
+
+    // Memvalidasi kecukupan stok; melempar custom exception jika stok tidak mencukupi
+    public static void validasiStok(Produk produk, int jumlahBeli, int sudahDiKeranjang)
+            throws StokTidakCukupException {
+        int sisaStokTersedia = produk.stokProduk - sudahDiKeranjang;
+        if (jumlahBeli > sisaStokTersedia) {
+            throw new StokTidakCukupException(
+                    "Stok tidak mencukupi untuk " + produk.namaProduk
+                            + "! Sisa stok tersedia: " + sisaStokTersedia);
+        }
+    }
+
     public static Transaksi buatTransaksiBaru(Scanner input, ArrayList<Produk> daftarProduk, ArrayList<Transaksi> riwayatTransaksi) {
         if (daftarProduk.isEmpty()) {
             System.out.println("Belum ada produk tersedia untuk ditransaksikan!");
@@ -91,49 +113,41 @@ public class Transaksi {
                         p.id, p.namaProduk, p.kategoriProduk, p.hargaProduk, p.stokProduk);
             }
 
-            System.out.print("\nMasukkan ID Produk yang dibeli (atau ketik 0 untuk selesai): ");
-            String idInput = input.next();
+            String idInput = Main.bacaTeks(input, "\nMasukkan ID Produk yang dibeli (atau ketik 0 untuk selesai): ");
 
             if (idInput.equals("0")) {
                 break;
             }
 
-            // Cari produk berdasarkan ID
-            Produk produkDipilih = null;
-            for (Produk p : daftarProduk) {
-                if (p.id.equalsIgnoreCase(idInput)) {
-                    produkDipilih = p;
-                    break;
-                }
-            }
-
-            if (produkDipilih == null) {
-                System.out.println("Produk dengan ID '" + idInput + "' tidak ditemukan!");
+            // Cari produk berdasarkan ID dengan penanganan custom exception
+            Produk produkDipilih;
+            try {
+                produkDipilih = cariProdukById(daftarProduk, idInput);
+            } catch (ProdukTidakDitemukanException e) {
+                System.out.println(e.getMessage());
                 continue;
             }
 
-            System.out.print("Masukkan jumlah beli untuk " + produkDipilih.namaProduk + ": ");
-            int jumlahBeli = input.nextInt();
+            int jumlahBeli = Main.bacaInt(input, "Masukkan jumlah beli untuk " + produkDipilih.namaProduk + ": ");
 
             if (jumlahBeli <= 0) {
                 System.out.println("Jumlah beli harus lebih dari 0!");
                 continue;
             }
 
-            // Pemeriksaan ketersediaan stok
-            int sudahDiKeranjang = transaksi.getJumlahDiKeranjang(produkDipilih.id);
-            int sisaStokTersedia = produkDipilih.stokProduk - sudahDiKeranjang;
-
-            if (jumlahBeli > sisaStokTersedia) {
-                System.out.println("Stok tidak mencukupi! Sisa stok tersedia: " + sisaStokTersedia);
+            // Pemeriksaan ketersediaan stok dengan penanganan custom exception
+            try {
+                int sudahDiKeranjang = transaksi.getJumlahDiKeranjang(produkDipilih.id);
+                validasiStok(produkDipilih, jumlahBeli, sudahDiKeranjang);
+            } catch (StokTidakCukupException e) {
+                System.out.println(e.getMessage());
                 continue;
             }
 
             transaksi.tambahItem(produkDipilih, jumlahBeli);
             System.out.printf("Berhasil menambahkan %d x %s ke keranjang.\n", jumlahBeli, produkDipilih.namaProduk);
 
-            System.out.print("Tambah produk lain ke transaksi ini? (1: Ya, 0: Lanjut ke Pembayaran): ");
-            int lanjut = input.nextInt();
+            int lanjut = Main.bacaInt(input, "Tambah produk lain ke transaksi ini? (1: Ya, 0: Lanjut ke Pembayaran): ");
             if (lanjut != 1) {
                 tambahLagi = false;
             }

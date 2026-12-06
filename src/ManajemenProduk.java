@@ -4,24 +4,21 @@ import java.io.*;
 
 public class ManajemenProduk {
 
+    // Menyimpan seluruh data produk ke file produk.csv
     public static void simpanProduk(ArrayList<Produk> daftarProduk) {
-        try {
-            FileWriter writer = new FileWriter("produk.csv");
-
+        try (FileWriter writer = new FileWriter("produk.csv")) {
             for (Produk p : daftarProduk) {
                 writer.write(p.id + "," + p.namaProduk + "," +
                         p.kategoriProduk + "," + p.hargaProduk + "," +
                         p.stokProduk + "\n");
             }
-
-            writer.close();
             System.out.println("Data produk berhasil disimpan!");
-
         } catch (IOException e) {
-            System.out.println("Gagal menyimpan data produk!");
+            System.out.println("Gagal menyimpan data produk: " + e.getMessage());
         }
     }
 
+    // Memuat data produk dari file produk.csv ke ArrayList
     public static void muatProduk(ArrayList<Produk> daftarProduk) {
         File file = new File("produk.csv");
 
@@ -29,70 +26,102 @@ public class ManajemenProduk {
             return;
         }
 
-        try {
-            Scanner pembaca = new Scanner(file);
-
+        try (Scanner pembaca = new Scanner(file)) {
             while (pembaca.hasNextLine()) {
-                String baris = pembaca.nextLine();
+                String baris = pembaca.nextLine().trim();
+                if (baris.isEmpty()) {
+                    continue;
+                }
+
                 String[] data = baris.split(",");
+                if (data.length < 5) {
+                    continue;
+                }
 
                 Produk produk = new Produk(
-                        data[0],
-                        data[1],
-                        data[2],
-                        Double.parseDouble(data[3]),
-                        Integer.parseInt(data[4]));
+                        data[0].trim(),
+                        data[1].trim(),
+                        data[2].trim(),
+                        Double.parseDouble(data[3].trim()),
+                        Integer.parseInt(data[4].trim()));
 
                 daftarProduk.add(produk);
             }
-
-            pembaca.close();
-
-        } catch (IOException e) {
-            System.out.println("Gagal memuat data produk!");
+        } catch (IOException | NumberFormatException e) {
+            System.out.println("Gagal memuat data produk: " + e.getMessage());
         }
     }
 
-    public static void main(String[] args) {
-        Scanner input = new Scanner(System.in);
-        ArrayList<Produk> daftarProduk = new ArrayList<>();
-        muatProduk(daftarProduk);
-        int nomorProduk = daftarProduk.size() + 1;
+    // Menghasilkan ID produk baru secara unik berdasarkan nomor ID terbesar yang ada
+    private static String generateIdProduk(ArrayList<Produk> daftarProduk) {
+        int nomorTerbesar = 0;
+        for (Produk p : daftarProduk) {
+            if (p.id != null && p.id.length() > 1 && p.id.toUpperCase().startsWith("P")) {
+                try {
+                    int angka = Integer.parseInt(p.id.substring(1));
+                    if (angka > nomorTerbesar) {
+                        nomorTerbesar = angka;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Abaikan format ID yang tidak standar
+                }
+            }
+        }
+        return String.format("P%02d", nomorTerbesar + 1);
+    }
 
+    // Mencari produk berdasarkan nama atau kategori; melempar custom exception jika tidak ditemukan
+    public static ArrayList<Produk> cariProduk(ArrayList<Produk> daftarProduk, String kataKunci)
+            throws ProdukTidakDitemukanException {
+        ArrayList<Produk> hasil = new ArrayList<>();
+        String kunci = kataKunci.toLowerCase();
+
+        for (Produk p : daftarProduk) {
+            if (p.namaProduk.toLowerCase().contains(kunci)
+                    || p.kategoriProduk.toLowerCase().contains(kunci)) {
+                hasil.add(p);
+            }
+        }
+
+        if (hasil.isEmpty()) {
+            throw new ProdukTidakDitemukanException(
+                    "Produk dengan kata kunci '" + kataKunci + "' tidak ditemukan!");
+        }
+
+        return hasil;
+    }
+
+    // Menu utama Manajemen Produk yang dipanggil dari class Main
+    public static void menuManajemenProduk(Scanner input, ArrayList<Produk> daftarProduk) {
         int menu = -1;
 
         while (menu != 0) {
-            System.out.println("================================");
-            System.out.println("    RETAIL STORE MANAGEMENT");
+            System.out.println("\n================================");
+            System.out.println("       MANAJEMEN PRODUK");
             System.out.println("================================");
             System.out.println("1. Tambah Produk");
             System.out.println("2. Tampilkan Semua Produk");
-            System.out.println("3. Cari Produk dan Edit Stok");
-            System.out.println("0. Keluar");
-            System.out.print("Pilih menu: ");
+            System.out.println("3. Cari Produk (Nama/Kategori), Edit Stok & Hapus");
+            System.out.println("0. Kembali");
 
-            menu = input.nextInt();
+            menu = Main.bacaInt(input, "Pilih menu: ");
 
             switch (menu) {
                 case 1:
-                    System.out.println("Menu Tambah Produk");
+                    System.out.println("\n--- Menu Tambah Produk ---");
                     System.out.println("1. Makanan");
                     System.out.println("2. Minuman");
                     System.out.println("3. Alat Kebersihan");
                     System.out.println("4. Barang Elektronik");
 
-                    System.out.print("Masukkan angka kategori yang diinginkan");
-                    int pilihan = input.nextInt();
-                    input.nextLine();
-
-                    String kategori;
+                    int pilihan = Main.bacaInt(input, "Masukkan angka kategori yang diinginkan (1-4): ");
 
                     while (pilihan < 1 || pilihan > 4) {
                         System.out.println("Pilihan tidak valid!");
-                        System.out.println("Masukkan pilihan 1-4:");
-                        pilihan = input.nextInt();
+                        pilihan = Main.bacaInt(input, "Masukkan pilihan 1-4: ");
                     }
 
+                    String kategori;
                     switch (pilihan) {
                         case 1:
                             kategori = "Makanan";
@@ -110,47 +139,47 @@ public class ManajemenProduk {
                             kategori = "Tidak valid";
                             break;
                     }
-                    System.out.println("Kategori dipilih:" + kategori);
+                    System.out.println("Kategori dipilih: " + kategori);
 
-                    System.out.println("Masukkan nama produk:");
-                    String namaProduk = input.nextLine();
+                    String namaProduk = Main.bacaTeks(input, "Masukkan nama produk: ");
 
-                    System.out.println("Masukkan harga:");
-                    Double hargaProduk = input.nextDouble();
-
-                    while (hargaProduk < 0) {
-                        System.out.println("Harga tidak valid, silakan input angka di atas 0");
-                        System.out.print("Masukkan harga:");
-                        hargaProduk = input.nextDouble();
+                    double hargaProduk = Main.bacaDouble(input, "Masukkan harga: ");
+                    while (hargaProduk <= 0) {
+                        System.out.println("Harga tidak valid, silakan input angka di atas 0.");
+                        hargaProduk = Main.bacaDouble(input, "Masukkan harga: ");
                     }
 
-                    System.out.println("Masukkan stok produk:");
-                    int stokProduk = input.nextInt();
+                    int stokProduk = Main.bacaInt(input, "Masukkan stok produk: ");
+                    while (stokProduk < 0) {
+                        System.out.println("Stok tidak valid! Stok minimal 0.");
+                        stokProduk = Main.bacaInt(input, "Masukkan stok produk: ");
+                    }
 
-                    String idProduk = String.format("P%02d", nomorProduk);
+                    String idProduk = generateIdProduk(daftarProduk);
 
                     Produk produkBaru = new Produk(idProduk, namaProduk, kategori, hargaProduk, stokProduk);
                     daftarProduk.add(produkBaru);
                     simpanProduk(daftarProduk);
-                    nomorProduk++;
+                    System.out.println("Produk baru berhasil ditambahkan dengan ID: " + idProduk);
                     break;
                 case 2:
                     if (daftarProduk.isEmpty()) {
                         System.out.println("Belum ada data produk!");
                     } else {
+                        System.out.println("\nData Produk Tersedia");
+                        System.out.println("=========================");
                         for (Produk p : daftarProduk) {
-                            System.out.println("Data Produk Tersedia");
-                            System.out.println("=========================");
-                            System.out.println("ID Produk:" + p.id);
-                            System.out.println("Nama Produk:" + p.namaProduk);
-                            System.out.println("Kategori:" + p.kategoriProduk);
-                            System.out.println("harga produk:" + p.hargaProduk);
-                            System.out.println("Stok Produk:" + p.stokProduk);
+                            System.out.println("ID Produk    : " + p.id);
+                            System.out.println("Nama Produk  : " + p.namaProduk);
+                            System.out.println("Kategori     : " + p.kategoriProduk);
+                            System.out.printf("Harga Produk : Rp %.0f\n", p.hargaProduk);
+                            System.out.println("Stok Produk  : " + p.stokProduk);
+                            System.out.println("-------------------------");
                         }
                     }
                     break;
                 case 3:
-                    System.out.println("Menu Cari, Edit, dan Hapus Produk");
+                    System.out.println("\nMenu Cari, Edit, dan Hapus Produk");
                     System.out.println("=========================");
 
                     if (daftarProduk.isEmpty()) {
@@ -158,39 +187,31 @@ public class ManajemenProduk {
                         break;
                     }
 
-                    input.nextLine();
-                    System.out.print("Masukkan nama produk yang dicari: ");
-                    String kataKunci = input.nextLine();
+                    String kataKunci = Main.bacaTeks(input, "Masukkan nama atau kategori produk yang dicari: ");
 
-                    boolean ditemukan = false;
+                    try {
+                        ArrayList<Produk> hasilCari = cariProduk(daftarProduk, kataKunci);
 
-                    for (int i = 0; i < daftarProduk.size(); i++) {
-                        Produk k = daftarProduk.get(i);
-
-                        if (k.namaProduk.toLowerCase().contains(kataKunci.toLowerCase())) {
-                            ditemukan = true;
-
-                            System.out.println("\nID Produk: " + k.id);
-                            System.out.println("Nama Produk: " + k.namaProduk);
-                            System.out.println("Kategori: " + k.kategoriProduk);
-                            System.out.println("Harga Produk: " + k.hargaProduk);
-                            System.out.println("Stok Produk: " + k.stokProduk);
+                        for (Produk k : hasilCari) {
+                            System.out.println("\nID Produk    : " + k.id);
+                            System.out.println("Nama Produk  : " + k.namaProduk);
+                            System.out.println("Kategori     : " + k.kategoriProduk);
+                            System.out.printf("Harga Produk : Rp %.0f\n", k.hargaProduk);
+                            System.out.println("Stok Produk  : " + k.stokProduk);
 
                             System.out.println("\nPilih tindakan:");
                             System.out.println("1. Edit Stok");
                             System.out.println("2. Hapus Produk");
                             System.out.println("0. Lewati");
 
-                            int tindakan = input.nextInt();
+                            int tindakan = Main.bacaInt(input, "Pilih tindakan: ");
 
                             if (tindakan == 1) {
-                                System.out.print("Masukkan stok baru: ");
-                                int stokBaru = input.nextInt();
+                                int stokBaru = Main.bacaInt(input, "Masukkan stok baru: ");
 
                                 while (stokBaru < 0) {
                                     System.out.println("Stok tidak valid!");
-                                    System.out.print("Masukkan stok baru: ");
-                                    stokBaru = input.nextInt();
+                                    stokBaru = Main.bacaInt(input, "Masukkan stok baru: ");
                                 }
 
                                 k.stokProduk = stokBaru;
@@ -198,34 +219,30 @@ public class ManajemenProduk {
                                 System.out.println("Stok berhasil diperbarui!");
 
                             } else if (tindakan == 2) {
-                                System.out.print("Yakin ingin menghapus? (1: Ya, 0: Tidak): ");
-                                int konfirmasi = input.nextInt();
+                                int konfirmasi = Main.bacaInt(input, "Yakin ingin menghapus? (1: Ya, 0: Tidak): ");
 
                                 if (konfirmasi == 1) {
-                                    daftarProduk.remove(i);
+                                    daftarProduk.remove(k);
                                     simpanProduk(daftarProduk);
-                                    i--;
                                     System.out.println("Produk berhasil dihapus!");
                                 }
 
                             } else if (tindakan == 0) {
                                 System.out.println("Produk dilewati.");
+                            } else {
+                                System.out.println("Tindakan tidak valid, produk dilewati.");
                             }
                         }
-                    }
-
-                    if (!ditemukan) {
-                        System.out.println("Produk tidak ditemukan!");
+                    } catch (ProdukTidakDitemukanException e) {
+                        System.out.println(e.getMessage());
                     }
 
                     break;
                 case 0:
-                    System.out.println("Terima kasih!");
                     break;
                 default:
                     System.out.println("Pilihan tidak valid!");
             }
         }
-
     }
 }
