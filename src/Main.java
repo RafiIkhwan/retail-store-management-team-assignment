@@ -14,8 +14,9 @@ public class Main {
         ArrayList<Produk> daftarProduk = new ArrayList<>();
         ArrayList<Transaksi> riwayatTransaksi = new ArrayList<>();
 
-        // Memuat data produk tersimpan dari file produk.csv saat aplikasi dimulai
+        // Memuat data produk dan riwayat transaksi tersimpan dari file CSV saat aplikasi dimulai
         ManajemenProduk.muatProduk(daftarProduk);
+        Transaksi.muatTransaksi(riwayatTransaksi, daftarProduk);
 
         boolean berjalan = true;
 

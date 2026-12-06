@@ -1,8 +1,11 @@
+import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Scanner;
 
 public class Transaksi {
@@ -23,6 +26,17 @@ public class Transaksi {
         this.diskon = 0;
         this.totalHarga = 0;
         this.statusBerhasil = false;
+    }
+
+    // Konstruktor internal untuk merekonstruksi riwayat transaksi dari file transaksi.csv
+    private Transaksi(String idTransaksi, String tanggalTransaksi) {
+        this.idTransaksi = idTransaksi;
+        this.tanggalTransaksi = tanggalTransaksi;
+        this.daftarItem = new ArrayList<>();
+        this.subtotalTransaksi = 0;
+        this.diskon = 0;
+        this.totalHarga = 0;
+        this.statusBerhasil = true;
     }
 
     // Menambahkan item ke keranjang sekaligus menghitung ulang total
@@ -91,13 +105,32 @@ public class Transaksi {
         }
     }
 
+    // Menghasilkan ID transaksi baru secara unik berdasarkan nomor ID terbesar yang ada
+    private static String generateIdTransaksi(ArrayList<Transaksi> riwayatTransaksi) {
+        int nomorTerbesar = 0;
+        for (Transaksi trx : riwayatTransaksi) {
+            String id = trx.getIdTransaksi();
+            if (id != null && id.length() > 3 && id.toUpperCase().startsWith("TRX")) {
+                try {
+                    int angka = Integer.parseInt(id.substring(3));
+                    if (angka > nomorTerbesar) {
+                        nomorTerbesar = angka;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Abaikan format ID yang tidak standar
+                }
+            }
+        }
+        return String.format("TRX%03d", nomorTerbesar + 1);
+    }
+
     public static Transaksi buatTransaksiBaru(Scanner input, ArrayList<Produk> daftarProduk, ArrayList<Transaksi> riwayatTransaksi) {
         if (daftarProduk.isEmpty()) {
             System.out.println("Belum ada produk tersedia untuk ditransaksikan!");
             return null;
         }
 
-        String idBaru = String.format("TRX%03d", riwayatTransaksi.size() + 1);
+        String idBaru = generateIdTransaksi(riwayatTransaksi);
         Transaksi transaksi = new Transaksi(idBaru);
 
         System.out.println("\n================================");
@@ -190,6 +223,66 @@ public class Transaksi {
             System.out.println("Transaksi " + transaksi.getIdTransaksi() + " berhasil disimpan!");
         } catch (IOException e) {
             System.out.println("Gagal menyimpan riwayat transaksi ke file CSV!");
+        }
+    }
+
+    // Memuat riwayat transaksi tersimpan dari file transaksi.csv ke ArrayList
+    public static void muatTransaksi(ArrayList<Transaksi> riwayatTransaksi, ArrayList<Produk> daftarProduk) {
+        File file = new File("transaksi.csv");
+
+        if (!file.exists()) {
+            return;
+        }
+
+        Map<String, Transaksi> petaTransaksi = new LinkedHashMap<>();
+
+        try (Scanner pembaca = new Scanner(file)) {
+            while (pembaca.hasNextLine()) {
+                String baris = pembaca.nextLine().trim();
+                if (baris.isEmpty()) {
+                    continue;
+                }
+
+                String[] data = baris.split(",");
+                if (data.length < 8) {
+                    continue;
+                }
+
+                String idTrx = data[0].trim();
+                String tanggalTrx = data[1].trim();
+                String idProduk = data[2].trim();
+                String namaProduk = data[3].trim();
+                int jumlah = Integer.parseInt(data[4].trim());
+                double subtotalItem = Double.parseDouble(data[5].trim());
+                double diskonTrx = Double.parseDouble(data[6].trim());
+                double totalTrx = Double.parseDouble(data[7].trim());
+
+                Transaksi trx = petaTransaksi.get(idTrx);
+                if (trx == null) {
+                    trx = new Transaksi(idTrx, tanggalTrx);
+                    petaTransaksi.put(idTrx, trx);
+                }
+
+                String kategori = "-";
+                for (Produk p : daftarProduk) {
+                    if (p.id.equalsIgnoreCase(idProduk)) {
+                        kategori = p.kategoriProduk;
+                        break;
+                    }
+                }
+
+                double hargaSatuan = jumlah > 0 ? subtotalItem / jumlah : 0;
+                Produk produkHistori = new Produk(idProduk, namaProduk, kategori, hargaSatuan, 0);
+
+                trx.daftarItem.add(new DetailTransaksi(produkHistori, jumlah));
+                trx.subtotalTransaksi += subtotalItem;
+                trx.diskon = diskonTrx;
+                trx.totalHarga = totalTrx;
+            }
+
+            riwayatTransaksi.addAll(petaTransaksi.values());
+        } catch (IOException | NumberFormatException e) {
+            System.out.println("Gagal memuat riwayat transaksi dari file CSV: " + e.getMessage());
         }
     }
 
