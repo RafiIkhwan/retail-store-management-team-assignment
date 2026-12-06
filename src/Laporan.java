@@ -15,14 +15,11 @@ public class Laporan {
         return rupiah.format(nilai);
     }
 
-    // Tanggal transaksi disimpan sebagai "yyyy-MM-dd HH:mm:ss",
-    // sehingga 10 karakter pertama adalah tanggalnya.
     private static boolean transaksiPadaTanggal(Transaksi trx, LocalDate tanggal) {
         return trx.isStatusBerhasil()
                 && trx.getTanggalTransaksi().startsWith(tanggal.toString());
     }
 
-    // Menghitung pendapatan pada tanggal tertentu (total setelah diskon)
     public static double hitungPendapatanHarian(ArrayList<Transaksi> riwayatTransaksi, LocalDate tanggal) {
         double total = 0;
         for (Transaksi trx : riwayatTransaksi) {
@@ -33,7 +30,6 @@ public class Laporan {
         return total;
     }
 
-    // Menghitung jumlah transaksi berhasil pada tanggal tertentu
     public static int hitungJumlahTransaksiHarian(ArrayList<Transaksi> riwayatTransaksi, LocalDate tanggal) {
         int jumlah = 0;
         for (Transaksi trx : riwayatTransaksi) {
@@ -44,7 +40,6 @@ public class Laporan {
         return jumlah;
     }
 
-    // Menampilkan laporan harian (pendapatan + jumlah transaksi)
     public static void tampilkanLaporanHarian(ArrayList<Transaksi> riwayatTransaksi, LocalDate tanggal) {
         System.out.println("\n================================");
         System.out.println("        LAPORAN HARIAN");
@@ -56,7 +51,6 @@ public class Laporan {
                 + formatRupiah(hitungPendapatanHarian(riwayatTransaksi, tanggal)));
     }
 
-    // Menampilkan produk dengan stok kurang dari 10
     public static void tampilkanStokMenipis(ArrayList<Produk> daftarProduk) {
         System.out.println("\n================================");
         System.out.println("   PRODUK STOK < " + BATAS_STOK_MINIM);
@@ -76,7 +70,6 @@ public class Laporan {
         }
     }
 
-    // Meminta tanggal dari pengguna; mengembalikan null jika format salah
     private static LocalDate pilihTanggal(Scanner input) {
         System.out.println("1. Hari ini");
         System.out.println("2. Tanggal tertentu");
@@ -98,7 +91,6 @@ public class Laporan {
         return null;
     }
 
-    // Menu utama laporan & analitik
     public static void menuLaporan(
             Scanner input,
             ArrayList<Produk> daftarProduk,
@@ -146,7 +138,6 @@ public class Laporan {
         }
     }
 
-    // Menampilkan jumlah unit terjual per produk
     private static void tampilkanUnitTerjual(ArrayList<Transaksi> riwayatTransaksi) {
         ArrayList<Analitik.ProdukTerjual> daftar = Analitik.hitungUnitTerjual(riwayatTransaksi);
 
